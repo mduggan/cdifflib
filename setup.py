@@ -6,19 +6,20 @@ from setuptools import setup, Extension
 # otherwise.
 #
 
-ext_modules = [Extension("_cdifflib", sources=["_cdifflib.c", "_cdifflib3.c"]),]
+ext_modules = [Extension("_cdifflib", sources=["_cdifflib.c"]),]
 
 with open("README.md") as f:
     long_description = f.read()
 
 setup(
     name="cdifflib",
-    version="1.2.9",
+    version="2.0.0",
     description="C implementation of parts of difflib",
     long_description=long_description,
     long_description_content_type="text/markdown",
     ext_modules=ext_modules,
     py_modules=["cdifflib"],
+    python_requires=">=3.11",
     author="Matthew Duggan",
     author_email="mgithub@guarana.org",
     license="BSD",

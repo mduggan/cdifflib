@@ -9,9 +9,9 @@ Class CSequenceMatcher:
 
 __all__ = ["CSequenceMatcher", "__version__"]
 
-__version__ = "1.2.9"
+__version__ = "2.0.0"
 
-import sys
+from collections import deque as _deque
 from difflib import SequenceMatcher as _SequenceMatcher
 from difflib import Match as _Match
 import _cdifflib
@@ -23,17 +23,20 @@ class CSequenceMatcher(_SequenceMatcher):
 
         Simply wraps the difflib.SequenceMatcher.
         """
-        if sys.version_info[0] == 2 and sys.version_info[1] < 7:
-            # No autojunk in Python 2.6 and lower
-            _SequenceMatcher.__init__(self, isjunk, a, b)
-        else:
-            _SequenceMatcher.__init__(self, isjunk, a, b, autojunk)
+        _SequenceMatcher.__init__(self, isjunk, a, b, autojunk)
 
-    def find_longest_match(self, alo, ahi, blo, bhi):
+    def find_longest_match(self, alo=0, ahi=None, blo=0, bhi=None):
         """Find longest matching block in a[alo:ahi] and b[blo:bhi].
+
+        By default it will find the longest match in the entirety of a and b,
+        as with difflib.SequenceMatcher.find_longest_match.
 
         Wrapper for the C implementation of this function.
         """
+        if ahi is None:
+            ahi = len(self.a)
+        if bhi is None:
+            bhi = len(self.b)
         besti, bestj, bestsize = _cdifflib.find_longest_match(self, alo, ahi, blo, bhi)
         return _Match(besti, bestj, bestsize)
 
@@ -46,8 +49,9 @@ class CSequenceMatcher(_SequenceMatcher):
         if not isinstance(self.a, list):
             self.a = list(self.a)
         # Types must be hashable to work in the c layer.  This will raise if
-        # list items are *not* hashable.
-        [hash(x) for x in self.a]
+        # list items are *not* hashable.  (deque with maxlen=0 just consumes
+        # the iterator at C speed.)
+        _deque(map(hash, self.a), maxlen=0)
         self.matching_blocks = self.opcodes = None
 
     def set_seq2(self, b):
@@ -62,19 +66,18 @@ class CSequenceMatcher(_SequenceMatcher):
         if not isinstance(self.b, list):
             self.b = list(self.b)
 
-        # Types must be hashable to work in the c layer.  This check lines will
-        # raise the correct error if they are *not* hashable.
-        [hash(x) for x in self.a]
-        [hash(x) for x in self.b]
+        # Types must be hashable to work in the c layer.  a was checked by
+        # set_seq1, and chain_b raises TypeError for unhashable items of b.
 
         self.matching_blocks = self.opcodes = None
         self.fullbcount = None
         junk, popular = _cdifflib.chain_b(self)
-        assert hasattr(junk, "__contains__")
-        assert hasattr(popular, "__contains__")
+        # Same attributes as difflib.SequenceMatcher; the C code reads bjunk.
+        self.bjunk = junk
+        self.bpopular = popular
+        # Kept for backward compatibility (difflib dropped these in 3.x).
         self.isbjunk = junk.__contains__
         self.isbpopular = popular.__contains__
-        # We use this to speed up find_longest_match a smidge
 
     def get_matching_blocks(self):
         """Same as SequenceMatcher.get_matching_blocks, but calls through to a
@@ -83,8 +86,7 @@ class CSequenceMatcher(_SequenceMatcher):
         if self.matching_blocks is not None:
             return self.matching_blocks
 
-        matching_blocks = _cdifflib.matching_blocks(self)
-        matching_blocks.append((len(self.a), len(self.b), 0))
+        matching_blocks = list(map(_Match._make, _cdifflib.matching_blocks(self)))
+        matching_blocks.append(_Match(len(self.a), len(self.b), 0))
         self.matching_blocks = matching_blocks
-
-        return map(_Match._make, self.matching_blocks)
+        return matching_blocks

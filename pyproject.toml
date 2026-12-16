@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cdifflib"
-version = "1.2.9"
+version = "2.0.0"
 authors = [
   { name="Matthew Duggan", email="mgithub@guarana.org" },
 ]
 description = "C implementation of parts of difflib"
 readme = "README.md"
 license = { file="LICENSE" }
-requires-python = ">=3.4"
+requires-python = ">=3.11"
 keywords=["difflib", "c", "diff"]
 classifiers = [
       "Development Status :: 5 - Production/Stable",
@@ -36,5 +36,5 @@ classifiers = [
 #
 #[tool.setuptools]
 #ext-modules = [
-#  {name = "cdifflib", sources = ["_cdifflib.c", "_cdifflib3.c"]}
+#  {name = "cdifflib", sources = ["_cdifflib.c"]}
 #]

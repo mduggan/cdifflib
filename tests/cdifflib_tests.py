@@ -226,6 +226,91 @@ def testCDifflibVsDifflibFuzzTies():
             )
 
 
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def testCDifflibVsDifflibWithJunk(seed):
+    """With an isjunk function, matches extend over junk just like difflib."""
+    a, b = generate_realistic_streams(2000, 40, seed)
+
+    def isjunk(line):
+        return line.strip() in ("", "}", "{")
+
+    for autojunk in (False, True):
+        cm = CSequenceMatcher(isjunk, a, b, autojunk=autojunk)
+        pm = SequenceMatcher(isjunk, a, b, autojunk=autojunk)
+        assert cm.bjunk == pm.bjunk
+        assert cm.bpopular == pm.bpopular
+        assert cm.b2j == pm.b2j
+        assert cm.get_matching_blocks() == pm.get_matching_blocks()
+        # A second call returns the same (cached) list of Match objects
+        assert cm.get_matching_blocks() == pm.get_matching_blocks()
+        assert cm.get_opcodes() == pm.get_opcodes()
+        assert cm.find_longest_match(0, 500, 0, 700) == pm.find_longest_match(
+            0, 500, 0, 700
+        )
+    # The README example
+    s = CSequenceMatcher(
+        lambda x: x == " ",
+        "private Thread currentThread;",
+        "private volatile Thread currentThread;",
+    )
+    assertNearlyEqual(s.ratio(), 0.8656716417910447)
+
+
+def testFindLongestMatchBounds():
+    """Out-of-range bounds raise instead of reading past the lists."""
+    s = CSequenceMatcher(None, list("abcd"), list("bcde"))
+    assert s.find_longest_match(0, 4, 0, 4) == (1, 0, 3)
+    assert s.find_longest_match(2, 1, 0, 4) == (2, 0, 0)
+    for bounds in [(0, 5, 0, 4), (-1, 4, 0, 4), (0, 4, 0, 99), (0, 4, -3, 4)]:
+        with pytest.raises(IndexError):
+            s.find_longest_match(*bounds)
+
+
+def testFindLongestMatchDefaults():
+    """Default arguments behave like difflib's (Python 3.9+)."""
+    a, b = generate_realistic_streams(1000, 30, 5)
+    cm = CSequenceMatcher(None, a, b)
+    pm = SequenceMatcher(None, a, b)
+    calls = [
+        {},
+        {"alo": 100},
+        {"ahi": 400},
+        {"blo": 50, "bhi": 600},
+        {"alo": 10, "ahi": None, "blo": 20, "bhi": None},
+    ]
+    for kwargs in calls:
+        assert cm.find_longest_match(**kwargs) == pm.find_longest_match(**kwargs)
+    assert cm.find_longest_match() == cm.find_longest_match(0, len(a), 0, len(b))
+    assert cm.find_longest_match(5, None, 7) == pm.find_longest_match(5, None, 7)
+
+
+def testErrorsPropagate():
+    """Exceptions from __eq__ and isjunk reach the caller."""
+
+    class Boom(Exception):
+        pass
+
+    class BadEq:
+        def __init__(self, v):
+            self.v = v
+
+        def __hash__(self):
+            return hash(self.v)
+
+        def __eq__(self, other):
+            raise Boom()
+
+    # Equal hashes but distinct objects, so matching has to call __eq__.
+    with pytest.raises(Boom):
+        list(CSequenceMatcher(None, [BadEq(1)], [BadEq(1)]).get_matching_blocks())
+
+    def isjunk(x):
+        raise Boom()
+
+    with pytest.raises(Boom):
+        CSequenceMatcher(isjunk, ["a"], ["b"])
+
+
 def testCDifflibVsDifflibIdentical(test_streams):
     """Test cdifflib gets 0 difference on the same sequence of lines"""
     cdiff = linecount(CSequenceMatcher, test_streams[0], test_streams[0])
@@ -416,8 +501,6 @@ def main():
         )
 
     # shonky, but saves time..
-    sys.path.append("build/lib.linux-x86_64-2.7/")
-    sys.path.append("build/lib.linux-x86_64-2.7-pydebug/")
     sys.path.append("build/lib.macosx-15.0-arm64-cpython-315/")
 
     if opts.yep:

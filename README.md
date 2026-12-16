@@ -2,7 +2,7 @@ cdifflib
 ========
   [<img src="https://travis-ci.org/mduggan/cdifflib.svg?branch=master">](https://travis-ci.org/mduggan/cdifflib/)
 
-Python [difflib](http://docs.python.org/2/library/difflib.html) sequence
+Python [difflib](https://docs.python.org/3/library/difflib.html) sequence
 matcher reimplemented in C.
 
 Actually only contains reimplemented parts.  Creates a `CSequenceMatcher` type
@@ -18,11 +18,11 @@ so anything that isn't a `list` will be converted to `list` in the
 `CSequenceMatcher` constructor.  This may cause undesirable behavior if you're
 not expecting it.
 
-Works with Python 2.7 and 3.6 (Should work on all 3.3+)
+Works with Python 3.11+.
 
 Usage
 -----
-Can be used just like the `difflib.SequenceMatcher` as long as you pass lists.  These examples are right out of the [difflib docs](http://docs.python.org/2/library/difflib.html):
+Can be used just like the `difflib.SequenceMatcher` as long as you pass lists.  These examples are right out of the [difflib docs](https://docs.python.org/3/library/difflib.html):
 ```Python
 >>> from cdifflib import CSequenceMatcher
 >>> s = CSequenceMatcher(None, ' abcd', 'abcd abcd')
@@ -31,7 +31,7 @@ Match(a=1, b=0, size=4)
 >>> s = CSequenceMatcher(lambda x: x == " ",
 ...                      "private Thread currentThread;",
 ...                      "private volatile Thread currentThread;")
->>> print round(s.ratio(), 3)
+>>> print(round(s.ratio(), 3))
 0.866
 ```
 
@@ -75,6 +75,7 @@ This code lives at https://github.com/mduggan.  See LICENSE for the license.
 
 Changelog
 ---------
+* 2.0.0 - Major update - drop Py2, make API match py3 difflib, more tests, significant speedups
 * 1.2.9 - Repackage again, no code change (#13)
 * 1.2.8 - Bump to fix version number in py file, no code change
 * 1.2.7 - Update for newer pythons (#12)

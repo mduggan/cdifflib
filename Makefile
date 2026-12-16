@@ -26,7 +26,7 @@ clean:
 	rm -rf tests/__pycache__
 	rm -rf .venv/
 
-PYVERSIONS = 3.9 3.10 3.11 3.12 3.13
+PYVERSIONS = 3.11 3.12 3.13 3.14 3.15
 
 multidist:
 	source .venv/bin/activate && python -m build -s
