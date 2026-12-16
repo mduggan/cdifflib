@@ -36,8 +36,15 @@ def profile_sequence_matcher(smclass, a, b, n, autojunk=False):
         times.append(time.perf_counter() - t0)
     times.sort()
     print(
-        "Diff from %s is %d  (best %.4fs, median %.4fs over %d runs)"
-        % (smclass.__name__, out, times[0], times[len(times) // 2], n)
+        "Diff from %s.%s is %d  (best %.3fms, median %.3fms over %d runs)"
+        % (
+            smclass.__module__,
+            smclass.__name__,
+            out,
+            times[0] * 1000,
+            times[len(times) // 2] * 1000,
+            n,
+        )
     )
     return out
 
@@ -464,6 +471,16 @@ def main():
         help="also run the non-c difflib to compare outputs",
     )
     parser.add_option(
+        "-o",
+        "--other",
+        dest="other",
+        action="append",
+        default=[],
+        metavar="MODULE.CLASS",
+        help="also time another difflib-compatible SequenceMatcher class, "
+        "e.g. cydifflib.SequenceMatcher (can be repeated)",
+    )
+    parser.add_option(
         "-y",
         "--yep",
         dest="yep",
@@ -545,6 +562,16 @@ def main():
             )
             if cout != pout:
                 print("MISMATCH between cdifflib and difflib!")
+                sys.exit(1)
+        for name in opts.other:
+            import importlib
+
+            modname, _, clsname = name.rpartition(".")
+            smclass = getattr(importlib.import_module(modname), clsname)
+            print("Running %s %d times..." % (name, opts.niter))
+            oout = profile_sequence_matcher(smclass, s1, s2, opts.niter, opts.autojunk)
+            if cout != oout:
+                print("MISMATCH between cdifflib and %s!" % name)
                 sys.exit(1)
 
     if opts.yep:

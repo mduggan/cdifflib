@@ -8,8 +8,50 @@ matcher reimplemented in C.
 Actually only contains reimplemented parts.  Creates a `CSequenceMatcher` type
 which inherets most functions from `difflib.SequenceMatcher`.
 
-`cdifflib` is about 4x the speed of the pure python `difflib` when diffing
-large streams.
+`cdifflib` is between 4x and 90x the speed of the pure python `difflib`,
+with the biggest gains on large inputs with many repeated lines (like source
+code).  See [Performance](#performance).
+
+Performance
+-----------
+![Time to diff two similar streams for difflib, cydifflib, cdifflib 1.2.9 and cdifflib 2.0.0 at 1k, 10k and 100k lines; cdifflib 2.0.0 is fastest in every case](docs/benchmark.svg)
+
+Time to construct a matcher and get its matching blocks for two similar
+streams of lines (lower is better).  Each figure is the best of enough runs to
+take at least 3 seconds (minimum 3), on an Apple M2 Pro with Python 3.15.2.
+All four implementations find the same differences.
+
+| Streams | Lines | difflib | cydifflib 1.2.0 | cdifflib 1.2.9 | **cdifflib 2.0.0** | 2.0.0 vs difflib |
+|---|--:|--:|--:|--:|--:|--:|
+| Uniform | 1,000 | 0.40 ms | 0.19 ms | 0.23 ms | **0.10 ms** | 4x |
+| Uniform | 10,000 | 9.4 ms | 14 ms | 4.7 ms | **1.3 ms** | 7x |
+| Uniform | 100,000 | 170 ms | 1.56 s | 76 ms | **16 ms** | 11x |
+| Realistic | 1,000 | 2.6 ms | 0.28 ms | 1.3 ms | **0.13 ms** | 20x |
+| Realistic | 10,000 | 464 ms | 54 ms | 259 ms | **6.2 ms** | 75x |
+| Realistic | 100,000 | 60.47 s | 6.04 s | 34.47 s | **662 ms** | 91x |
+| Realistic, autojunk | 1,000 | 0.58 ms | 0.27 ms | 0.30 ms | **0.10 ms** | 6x |
+| Realistic, autojunk | 10,000 | 21 ms | 35 ms | 11 ms | **1.8 ms** | 12x |
+| Realistic, autojunk | 100,000 | 1.55 s | 2.01 s | 842 ms | **41 ms** | 37x |
+
+* **Uniform** streams are unique random 60-character lines, with 1% of lines
+  replaced.
+* **Realistic** streams look more like source code: repeated blank lines,
+  braces, returns and so on, varied line lengths, and changes made as hunks
+  that insert, delete, replace or move lines (one hunk per 100 lines).
+* **autojunk** is `difflib`'s heuristic that ignores very common lines.  It is
+  on by default in `SequenceMatcher`; the other rows turn it off, which is
+  where repeated lines are most expensive.
+
+To reproduce a row (`-c` adds `difflib`, `-o` adds another implementation):
+```
+python tests/cdifflib_tests.py -m realistic -l 10000 -d 100 -n 50 -c -o cydifflib.SequenceMatcher
+```
+Run `python tests/cdifflib_tests.py --help` for all the options.
+
+To regenerate the whole table and chart, run `tools/benchmark_sweep.py`
+(writes `docs/benchmark.json`; see its `--help` for comparing against an older
+build), then `tools/plot_benchmark.py` (writes `docs/benchmark.svg` and prints
+the table; needs `matplotlib`).
 
 Limitations
 -----------

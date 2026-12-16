@@ -1,0 +1,308 @@
+{
+ "meta": {
+  "machine": "Apple M2 Pro",
+  "python": "3.15.2",
+  "date": "2026-12-16",
+  "target_seconds": 3.0,
+  "min_runs": 3
+ },
+ "implementations": [
+  {
+   "role": "difflib",
+   "label": "difflib"
+  },
+  {
+   "role": "other",
+   "label": "cydifflib 1.2.0"
+  },
+  {
+   "role": "baseline",
+   "label": "cdifflib 1.2.9"
+  },
+  {
+   "role": "current",
+   "label": "cdifflib 2.0.0"
+  }
+ ],
+ "rows": [
+  {
+   "mode": "uniform",
+   "autojunk": false,
+   "lines": 1000,
+   "results": {
+    "difflib": {
+     "best": 0.402,
+     "median": 0.409,
+     "n": 7075,
+     "diffs": 10
+    },
+    "cydifflib 1.2.0": {
+     "best": 0.194,
+     "median": 0.204,
+     "n": 12448,
+     "diffs": 10
+    },
+    "cdifflib 1.2.9": {
+     "best": 0.235,
+     "median": 0.237,
+     "n": 7211,
+     "diffs": 10
+    },
+    "cdifflib 2.0.0": {
+     "best": 0.101,
+     "median": 0.103,
+     "n": 10452,
+     "diffs": 10
+    }
+   }
+  },
+  {
+   "mode": "uniform",
+   "autojunk": false,
+   "lines": 10000,
+   "results": {
+    "difflib": {
+     "best": 9.446,
+     "median": 9.658,
+     "n": 311,
+     "diffs": 100
+    },
+    "cydifflib 1.2.0": {
+     "best": 14.158,
+     "median": 14.345,
+     "n": 209,
+     "diffs": 100
+    },
+    "cdifflib 1.2.9": {
+     "best": 4.702,
+     "median": 4.74,
+     "n": 584,
+     "diffs": 100
+    },
+    "cdifflib 2.0.0": {
+     "best": 1.325,
+     "median": 1.34,
+     "n": 1728,
+     "diffs": 100
+    }
+   }
+  },
+  {
+   "mode": "uniform",
+   "autojunk": false,
+   "lines": 100000,
+   "results": {
+    "difflib": {
+     "best": 170.326,
+     "median": 176.37,
+     "n": 17,
+     "diffs": 996
+    },
+    "cydifflib 1.2.0": {
+     "best": 1555.085,
+     "median": 1590.234,
+     "n": 3,
+     "diffs": 996
+    },
+    "cdifflib 1.2.9": {
+     "best": 76.037,
+     "median": 76.67,
+     "n": 37,
+     "diffs": 996
+    },
+    "cdifflib 2.0.0": {
+     "best": 16.138,
+     "median": 16.754,
+     "n": 151,
+     "diffs": 996
+    }
+   }
+  },
+  {
+   "mode": "realistic",
+   "autojunk": false,
+   "lines": 1000,
+   "results": {
+    "difflib": {
+     "best": 2.551,
+     "median": 2.564,
+     "n": 1138,
+     "diffs": 43
+    },
+    "cydifflib 1.2.0": {
+     "best": 0.285,
+     "median": 0.29,
+     "n": 9345,
+     "diffs": 43
+    },
+    "cdifflib 1.2.9": {
+     "best": 1.312,
+     "median": 1.321,
+     "n": 1978,
+     "diffs": 43
+    },
+    "cdifflib 2.0.0": {
+     "best": 0.129,
+     "median": 0.131,
+     "n": 8571,
+     "diffs": 43
+    }
+   }
+  },
+  {
+   "mode": "realistic",
+   "autojunk": false,
+   "lines": 10000,
+   "results": {
+    "difflib": {
+     "best": 463.635,
+     "median": 468.351,
+     "n": 6,
+     "diffs": 304
+    },
+    "cydifflib 1.2.0": {
+     "best": 54.452,
+     "median": 55.07,
+     "n": 53,
+     "diffs": 304
+    },
+    "cdifflib 1.2.9": {
+     "best": 259.306,
+     "median": 264.084,
+     "n": 11,
+     "diffs": 304
+    },
+    "cdifflib 2.0.0": {
+     "best": 6.217,
+     "median": 6.254,
+     "n": 456,
+     "diffs": 304
+    }
+   }
+  },
+  {
+   "mode": "realistic",
+   "autojunk": false,
+   "lines": 100000,
+   "results": {
+    "difflib": {
+     "best": 60465.489,
+     "median": 60564.13,
+     "n": 3,
+     "diffs": 3522
+    },
+    "cydifflib 1.2.0": {
+     "best": 6036.212,
+     "median": 6070.525,
+     "n": 3,
+     "diffs": 3522
+    },
+    "cdifflib 1.2.9": {
+     "best": 34465.722,
+     "median": 34472.139,
+     "n": 3,
+     "diffs": 3522
+    },
+    "cdifflib 2.0.0": {
+     "best": 661.651,
+     "median": 664.48,
+     "n": 4,
+     "diffs": 3522
+    }
+   }
+  },
+  {
+   "mode": "realistic",
+   "autojunk": true,
+   "lines": 1000,
+   "results": {
+    "difflib": {
+     "best": 0.579,
+     "median": 0.597,
+     "n": 4687,
+     "diffs": 40
+    },
+    "cydifflib 1.2.0": {
+     "best": 0.272,
+     "median": 0.29,
+     "n": 9230,
+     "diffs": 40
+    },
+    "cdifflib 1.2.9": {
+     "best": 0.298,
+     "median": 0.306,
+     "n": 6012,
+     "diffs": 40
+    },
+    "cdifflib 2.0.0": {
+     "best": 0.098,
+     "median": 0.101,
+     "n": 10169,
+     "diffs": 40
+    }
+   }
+  },
+  {
+   "mode": "realistic",
+   "autojunk": true,
+   "lines": 10000,
+   "results": {
+    "difflib": {
+     "best": 21.251,
+     "median": 21.483,
+     "n": 141,
+     "diffs": 303
+    },
+    "cydifflib 1.2.0": {
+     "best": 35.481,
+     "median": 35.952,
+     "n": 81,
+     "diffs": 303
+    },
+    "cdifflib 1.2.9": {
+     "best": 10.759,
+     "median": 10.884,
+     "n": 270,
+     "diffs": 303
+    },
+    "cdifflib 2.0.0": {
+     "best": 1.842,
+     "median": 1.905,
+     "n": 1373,
+     "diffs": 303
+    }
+   }
+  },
+  {
+   "mode": "realistic",
+   "autojunk": true,
+   "lines": 100000,
+   "results": {
+    "difflib": {
+     "best": 1549.196,
+     "median": 1550.276,
+     "n": 3,
+     "diffs": 3460
+    },
+    "cydifflib 1.2.0": {
+     "best": 2014.201,
+     "median": 2022.743,
+     "n": 3,
+     "diffs": 3460
+    },
+    "cdifflib 1.2.9": {
+     "best": 842.427,
+     "median": 843.717,
+     "n": 3,
+     "diffs": 3460
+    },
+    "cdifflib 2.0.0": {
+     "best": 41.333,
+     "median": 41.636,
+     "n": 67,
+     "diffs": 3460
+    }
+   }
+  }
+ ]
+}
