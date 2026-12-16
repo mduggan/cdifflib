@@ -55,12 +55,19 @@ the table; needs `matplotlib`).
 
 Limitations
 -----------
-The C part of the code can only work on `list` rather than generic iterables,
-so anything that isn't a `list` will be converted to `list` in the
-`CSequenceMatcher` constructor.  This may cause undesirable behavior if you're
-not expecting it.
-
 Works with Python 3.11+.
+
+* The C code works on lists, so `CSequenceMatcher` converts any other
+  sequence or iterable to a `list` when it is set (in the constructor,
+  `set_seqs`, `set_seq1` and `set_seq2`).  Results are the same as `difflib`,
+  but `.a` and `.b` are lists: for string inputs, `s.a[0:2]` is `['a', 'b']`
+  rather than `'ab'`.  Unlike `difflib`, generators are accepted.
+* Elements must be hashable, and unhashable ones raise `TypeError` when the
+  sequences are set rather than when matching starts.
+* `get_matching_blocks()` runs entirely in C, so overriding
+  `find_longest_match()` in a subclass does not change it (or `get_opcodes()`,
+  `ratio()`, etc.) as it would with `difflib`.
+* On free-threaded Python builds, importing the module re-enables the GIL.
 
 Usage
 -----
