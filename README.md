@@ -1,14 +1,12 @@
 cdifflib
 ========
-  [<img src="https://travis-ci.org/mduggan/cdifflib.svg?branch=master">](https://travis-ci.org/mduggan/cdifflib/)
-
 Python [difflib](https://docs.python.org/3/library/difflib.html) sequence
 matcher reimplemented in C.
 
 Actually only contains reimplemented parts.  Creates a `CSequenceMatcher` type
 which inherets most functions from `difflib.SequenceMatcher`.
 
-`cdifflib` is between 4x and 90x the speed of the pure python `difflib`,
+`cdifflib` 2.0 is between 4x and 90x the speed of the pure python `difflib`,
 with the biggest gains on large inputs with many repeated lines (like source
 code).  See [Performance](#performance).
 
