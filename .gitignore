@@ -6,3 +6,4 @@ dist/
 wheelhouse/
 venv/
 .pypirc
+*.prof

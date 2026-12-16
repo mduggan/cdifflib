@@ -15,9 +15,9 @@ from difflib import SequenceMatcher
 # A function to count lines of difference using a provided SequenceMatcher
 # class.
 #
-def linecount(smclass, s1, s2):
+def linecount(smclass, s1, s2, autojunk=False):
     linecount = 0
-    sm = smclass(None, s1, s2, autojunk=False)
+    sm = smclass(None, s1, s2, autojunk=autojunk)
     i = 0
     j = 0
     for ai, bj, n in sm.get_matching_blocks():
@@ -26,10 +26,20 @@ def linecount(smclass, s1, s2):
     return linecount
 
 
-def profile_sequence_matcher(smclass, a, b, n):
+def profile_sequence_matcher(smclass, a, b, n, autojunk=False):
+    import time
+
+    times = []
     for i in range(0, n):
-        out = linecount(smclass, a, b)
-    print("Diff from %s is %d" % (smclass.__name__, out))
+        t0 = time.perf_counter()
+        out = linecount(smclass, a, b, autojunk)
+        times.append(time.perf_counter() - t0)
+    times.sort()
+    print(
+        "Diff from %s is %d  (best %.4fs, median %.4fs over %d runs)"
+        % (smclass.__name__, out, times[0], times[len(times) // 2], n)
+    )
+    return out
 
 
 def print_stats(prof):
@@ -53,6 +63,112 @@ def generate_similar_streams(nlines, ndiffs):
     return orig, lines
 
 
+# Lines that appear over and over in real source files.  Weighted roughly by
+# how common they are: blank lines dominate, closing braces etc. follow.
+_BOILERPLATE = [
+    ("", 60),
+    ("}", 12),
+    ("    }", 10),
+    ("        }", 8),
+    ("            }", 4),
+    ("{", 4),
+    ("    {", 3),
+    ("    return 0;", 3),
+    ("        return;", 2),
+    ("    else", 2),
+    ("        break;", 2),
+    ("#endif", 2),
+    (" */", 3),
+    ("/*", 2),
+    ("    pass", 2),
+    ("        return None", 2),
+    ("    try:", 1),
+    ("    except Exception:", 1),
+    ("        continue", 1),
+    ("#", 2),
+]
+
+_WORDS = (
+    "self value result index count buffer node item key data len size "
+    "error status config path name obj list dict ret tmp ctx req resp "
+    "handle parse update init get set add remove check build write read "
+    "if for while return elif else not and or in is None True False"
+).split()
+
+_OPS = [" = ", " == ", " += ", "(", ")", ", ", ".", "[", "]", ": ", " + ", " - "]
+
+
+def _random_code_line(rnd):
+    """A plausible-looking line of code: indentation plus words/operators,
+    with a length distribution that skews short like real source."""
+    indent = "    " * min(int(rnd.expovariate(0.7)), 6)
+    ntok = max(1, int(rnd.gauss(7, 4)))
+    toks = []
+    for _ in range(ntok):
+        if toks and rnd.random() < 0.4:
+            toks.append(rnd.choice(_OPS))
+        elif rnd.random() < 0.1:
+            toks.append(str(rnd.randint(0, 1000)))
+        else:
+            toks.append(rnd.choice(_WORDS))
+    return indent + "".join(toks)
+
+
+def _random_hunk_size(rnd):
+    """Most hunks are a line or two; occasionally much larger."""
+    return min(1 + int(rnd.expovariate(0.35)), 60)
+
+
+def generate_realistic_streams(nlines, ndiffs, seed=None):
+    """Generate two similar line streams that look more like real files.
+
+    Compared with generate_similar_streams this:
+      * repeats lines (blank lines, braces, returns and a pool of recurring
+        statements), so b2j has long index lists like real input does;
+      * varies line length and content (code-ish tokens, not uniform
+        random characters);
+      * applies changes as hunks of varying size that insert, delete or
+        replace lines (and occasionally move a block), so the two streams
+        drift out of alignment.
+
+    ndiffs is the number of hunks.
+    """
+    rnd = random.Random(seed) if seed is not None else random
+    boiler, weights = zip(*_BOILERPLATE)
+    # Statements that recur a handful of times through a file (imports,
+    # logging calls, common idioms).
+    recurring = [_random_code_line(rnd) for _ in range(max(10, nlines // 50))]
+
+    def new_line():
+        r = rnd.random()
+        if r < 0.30:
+            return rnd.choices(boiler, weights)[0]
+        if r < 0.40:
+            return rnd.choice(recurring)
+        return _random_code_line(rnd)
+
+    orig = [new_line() for _ in range(nlines)]
+    lines = list(orig)
+    for _ in range(ndiffs):
+        if not lines:
+            break
+        size = _random_hunk_size(rnd)
+        pos = rnd.randint(0, len(lines) - 1)
+        kind = rnd.random()
+        if kind < 0.35:  # replace
+            lines[pos : pos + size] = [new_line() for _ in range(size)]
+        elif kind < 0.65:  # insert
+            lines[pos:pos] = [new_line() for _ in range(size)]
+        elif kind < 0.95:  # delete
+            del lines[pos : pos + size]
+        else:  # move a block elsewhere
+            block = lines[pos : pos + size]
+            del lines[pos : pos + size]
+            dest = rnd.randint(0, len(lines))
+            lines[dest:dest] = block
+    return orig, lines
+
+
 def assertNearlyEqual(x, y):
     """Simple test to make sure floats are close"""
     assert abs(x - y) < 1e-5
@@ -71,6 +187,43 @@ def testCDifflibVsDifflibRandom(test_streams):
     diff = linecount(SequenceMatcher, test_streams[0], test_streams[1])
     assert cdiff != 0
     assert cdiff == diff
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4])
+@pytest.mark.parametrize("autojunk", [False, True])
+def testCDifflibVsDifflibRealistic(seed, autojunk):
+    """Matching blocks agree with difflib on realistic streams, which have
+    many repeated lines and insert/delete hunks."""
+    a, b = generate_realistic_streams(3000, 60, seed)
+    cm = CSequenceMatcher(None, a, b, autojunk=autojunk)
+    pm = SequenceMatcher(None, a, b, autojunk=autojunk)
+    assert list(cm.get_matching_blocks()) == list(pm.get_matching_blocks())
+    for alo, ahi, blo, bhi in [(0, len(a), 0, len(b)), (100, 900, 50, 1200)]:
+        assert cm.find_longest_match(alo, ahi, blo, bhi) == pm.find_longest_match(
+            alo, ahi, blo, bhi
+        )
+
+
+def testCDifflibVsDifflibFuzzTies():
+    """Tiny alphabets make for lots of equal-length matches, checking that
+    ties are broken exactly as difflib does."""
+    rnd = random.Random(42)
+    for _ in range(300):
+        alpha = rnd.randint(1, 4)
+        a = [rnd.randrange(alpha) for _ in range(rnd.randint(0, 120))]
+        b = [rnd.randrange(alpha) for _ in range(rnd.randint(0, 120))]
+        autojunk = rnd.random() < 0.5
+        cm = CSequenceMatcher(None, a, b, autojunk=autojunk)
+        pm = SequenceMatcher(None, a, b, autojunk=autojunk)
+        assert list(cm.get_matching_blocks()) == list(pm.get_matching_blocks())
+        for _ in range(5):
+            alo = rnd.randint(0, len(a))
+            ahi = rnd.randint(alo, len(a))
+            blo = rnd.randint(0, len(b))
+            bhi = rnd.randint(blo, len(b))
+            assert cm.find_longest_match(alo, ahi, blo, bhi) == pm.find_longest_match(
+                alo, ahi, blo, bhi
+            )
 
 
 def testCDifflibVsDifflibIdentical(test_streams):
@@ -184,6 +337,32 @@ def main():
         default=200,
     )
     parser.add_option(
+        "-m",
+        "--mode",
+        dest="mode",
+        choices=["realistic", "uniform"],
+        default="realistic",
+        help="stream generator: 'realistic' (repeated lines, varied "
+        "lengths, insert/delete/replace hunks) or 'uniform' (unique random "
+        "60-char lines, replacements only) (default=%default)",
+    )
+    parser.add_option(
+        "-s",
+        "--seed",
+        dest="seed",
+        type="int",
+        default=1234,
+        help="random seed for generated streams (default=%default)",
+    )
+    parser.add_option(
+        "-j",
+        "--autojunk",
+        dest="autojunk",
+        default=False,
+        action="store_true",
+        help="enable autojunk heuristic (difflib's default; off by default here)",
+    )
+    parser.add_option(
         "-p",
         "--profile",
         dest="profile",
@@ -225,13 +404,21 @@ def main():
         except (IOError, OSError):
             parser.error("Couldn't load input files %s and %s" % (args[0], args[1]))
     else:
-        print("Generating random similar streams...")
-        s1, s2 = generate_similar_streams(opts.lines, opts.diffs)
+        print("Generating %s random similar streams..." % opts.mode)
+        if opts.mode == "uniform":
+            random.seed(opts.seed)
+            s1, s2 = generate_similar_streams(opts.lines, opts.diffs)
+        else:
+            s1, s2 = generate_realistic_streams(opts.lines, opts.diffs, opts.seed)
+        print(
+            "  %d vs %d lines, %d / %d distinct"
+            % (len(s1), len(s2), len(set(s1)), len(set(s2)))
+        )
 
     # shonky, but saves time..
     sys.path.append("build/lib.linux-x86_64-2.7/")
     sys.path.append("build/lib.linux-x86_64-2.7-pydebug/")
-    sys.path.append("build/lib.macosx-10.6-intel-2.7")
+    sys.path.append("build/lib.macosx-15.0-arm64-cpython-315/")
 
     if opts.yep:
         import yep
@@ -265,10 +452,17 @@ def main():
 
     else:
         print("Running cdifflib.CSequenceMatcher %d times..." % opts.niter)
-        profile_sequence_matcher(CSequenceMatcher, s1, s2, opts.niter)
+        cout = profile_sequence_matcher(
+            CSequenceMatcher, s1, s2, opts.niter, opts.autojunk
+        )
         if opts.compare:
             print("Running difflib.SequenceMatcher %d times..." % opts.niter)
-            profile_sequence_matcher(SequenceMatcher, s1, s2, opts.niter)
+            pout = profile_sequence_matcher(
+                SequenceMatcher, s1, s2, opts.niter, opts.autojunk
+            )
+            if cout != pout:
+                print("MISMATCH between cdifflib and difflib!")
+                sys.exit(1)
 
     if opts.yep:
         yep.stop()
